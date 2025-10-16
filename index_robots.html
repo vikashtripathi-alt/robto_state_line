@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Robot Timeline – No Bottom Border</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      margin: 0;
+      padding: 50px;
+      background: #f5f5f5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .chart-container {
+      width: 100%;
+      max-width: 1100px;
+      height: 200px;              /* white area height */
+      background-color: #fff;
+      border-radius: 10px;
+      padding: 20px 40px;         /* left-right spacing */
+      box-sizing: border-box;
+      box-shadow: 0 0 8px rgba(0, 0, 0, 0.05);
+    }
+
+    canvas {
+      background: transparent;
+      border: none;
+      outline: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="chart-container">
+    <canvas id="chart"></canvas>
+  </div>
+
+  <script>
+    const ctx = document.getElementById('chart').getContext('2d');
+
+    const states = [
+      { name: "Up", color: "#2ecc71" },
+      { name: "Down", color: "#e74c3c" },
+      { name: "Idle", color: "#3498db" }
+    ];
+
+    let currentStateIndex = 0;
+    let timeline = [];
+    let currentTime = 0;
+
+    function addBlock() {
+      const state = states[currentStateIndex];
+      const duration = Math.floor(Math.random() * 10) + 1;
+      timeline.push({
+        x: [currentTime, currentTime + duration],
+        y: "Robot 1",
+        state: state.name,
+        color: state.color
+      });
+      currentTime += duration;
+      currentStateIndex = (currentStateIndex + 1) % states.length;
+    }
+
+    const chart = new Chart(ctx, {
+      type: 'bar',
+      data: { datasets: [] },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        layout: { padding: { left: 20, right: 20 } },
+        elements: {
+          bar: {
+            borderWidth: 0,
+            borderSkipped: false,
+            barThickness: 40 // height of color bars
+          }
+        },
+        scales: {
+          x: {
+            min: 0,
+            max: 60,
+            reverse: true,
+            grid: {
+              display: false,
+              drawBorder: false, // ❌ removes bottom line
+              drawTicks: false,
+              lineWidth: 0,
+              color: "transparent"
+            },
+            ticks: { display: false },
+            border: { display: false } // ✅ ensure no baseline
+          },
+          y: {
+            stacked: true,
+            grid: {
+              display: false,
+              drawBorder: false, // ❌ removes left line
+              drawTicks: false,
+              lineWidth: 0,
+              color: "transparent"
+            },
+            ticks: {
+              color: "#333",
+              font: { weight: "bold", size: 14 },
+              padding: 20
+            },
+            border: { display: false }
+          }
+        },
+        plugins: {
+          legend: { display: false },
+          tooltip: { enabled: false }
+        }
+      },
+      plugins: [{
+        // ✅ Custom plugin to remove any remaining baseline after render
+        id: 'remove-bottom-line',
+        afterDraw: (chart) => {
+          const ctx = chart.ctx;
+          ctx.save();
+          ctx.strokeStyle = 'transparent';
+          ctx.lineWidth = 0;
+          ctx.restore();
+        }
+      }]
+    });
+
+    function updateChart() {
+      chart.data.datasets = timeline.map(b => ({
+        label: b.state,
+        data: [{ x: b.x, y: b.y }],
+        backgroundColor: b.color
+      }));
+      chart.update();
+    }
+
+    // Initial block
+    addBlock();
+    updateChart();
+
+    // Live update every 3 seconds
+    setInterval(() => {
+      if (currentTime >= 60) {
+        currentTime = 0;
+        timeline = [];
+      }
+      addBlock();
+      updateChart();
+    }, 3000);
+  </script>
+</body>
+</html>
